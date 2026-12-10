@@ -12,7 +12,7 @@ public class OutboxProcessor : BackgroundService
     private readonly IServiceProvider _services;
     private readonly ILogger<OutboxProcessor> _logger;
     private const int BatchSize = 50;
-    private const int MaxRetries = 5;
+    private const int MaxRetries = 50;
     private const string Topic = "equipment-events";
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
@@ -32,13 +32,27 @@ public class OutboxProcessor : BackgroundService
             {
                 await ProcessBatchAsync(stoppingToken);
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // Штатная остановка хоста — не логируем как ошибку
+                break;
+            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Outbox batch failed");
+                _logger.LogError(ex, "Outbox batch failed, will retry in {Interval}", Interval);
             }
 
-            await Task.Delay(Interval, stoppingToken);
+            try
+            {
+                await Task.Delay(Interval, stoppingToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
         }
+
+        _logger.LogInformation("OutboxProcessor stopped");
     }
 
     private async Task ProcessBatchAsync(CancellationToken ct)

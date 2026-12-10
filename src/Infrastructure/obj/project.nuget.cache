@@ -1,12 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "8QS4IR1uYcw=",
+  "dgSpecHash": "5uyDXbKY2xc=",
   "success": true,
   "projectFilePath": "/home/hatelove/Desktop/projects/MasterDataService/src/Infrastructure/Infrastructure.csproj",
   "expectedPackageFiles": [
     "/home/hatelove/.nuget/packages/automapper/16.2.0/automapper.16.2.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/confluent.kafka/2.11.1/confluent.kafka.2.11.1.nupkg.sha512",
     "/home/hatelove/.nuget/packages/entityframework/6.5.2/entityframework.6.5.2.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/fluentvalidation.dependencyinjectionextensions/12.2.0/fluentvalidation.dependencyinjectionextensions.12.2.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/humanizer.core/2.14.1/humanizer.core.2.14.1.nupkg.sha512",
     "/home/hatelove/.nuget/packages/librdkafka.redist/2.11.1/librdkafka.redist.2.11.1.nupkg.sha512",
     "/home/hatelove/.nuget/packages/mediatr/14.2.0/mediatr.14.2.0.nupkg.sha512",
@@ -74,8 +76,8 @@
     "/home/hatelove/.nuget/packages/system.text.json/8.0.0/system.text.json.8.0.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/system.threading.channels/6.0.0/system.threading.channels.6.0.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/system.windows.extensions/6.0.0/system.windows.extensions.6.0.0.nupkg.sha512",
-    "/home/hatelove/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.34/microsoft.aspnetcore.app.ref.8.0.34.nupkg.sha512",
-    "/home/hatelove/.nuget/packages/microsoft.netcore.app.ref/8.0.34/microsoft.netcore.app.ref.8.0.34.nupkg.sha512"
+    "/home/hatelove/.nuget/packages/microsoft.netcore.app.ref/8.0.34/microsoft.netcore.app.ref.8.0.34.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.34/microsoft.aspnetcore.app.ref.8.0.34.nupkg.sha512"
   ],
   "logs": []
 }

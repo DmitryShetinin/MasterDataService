@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
- 
+
 
 namespace MyApi.Controllers;
 
@@ -36,15 +36,8 @@ public class EquipmentController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] EquipmentCreateDto dto)
     {
-        try
-        {
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        var result = await _service.CreateAsync(dto);   // без try/catch
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpPut("{id}")]
