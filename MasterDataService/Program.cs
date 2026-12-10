@@ -1,65 +1,65 @@
 using Application.Interfaces;
 using Confluent.Kafka;
 using Infrastructure.Messaging;
+using Infrastructure.Outbox;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Регистрация контроллеров
+// Controllers + Swagger
 builder.Services.AddControllers();
-
-
-// 2. (Опционально) Swagger для тестирования
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssembly(typeof(EquipmentService).Assembly));
 
+ 
+
+// Kafka
 var kafkaConfig = builder.Configuration.GetSection("Kafka").Get<ProducerConfig>()
     ?? new ProducerConfig
     {
-      BootstrapServers = "localhost:9092", // или из переменных окружения
-      ClientId = "master-data-service",
-
+        BootstrapServers = "localhost:9092",
+        ClientId = "master-data-service"
     };
+builder.Services.AddSingleton(kafkaConfig);
 
+// Kafka producer — SINGLETON, не scoped!
+builder.Services.AddSingleton<IMessageProducer, KafkaMessageProducer>();
+
+// DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddSingleton(kafkaConfig);
-// Репозитории
+
+// Repositories + Services
 builder.Services.AddScoped(typeof(IRepository<>), typeof(GenericRepository<>));
-
-// Сервисы
 builder.Services.AddScoped<IEquipmentService, EquipmentService>();
-builder.Services.AddScoped<IMessageProducer, KafkaMessageProducer>();
 
 
+builder.Services.AddScoped<IOutboxWriter, OutboxWriter>();
+builder.Services.AddHostedService<OutboxProcessor>();
 
-//builder.Services.AddScoped<ITagService, TagService>();
-//builder.Services.AddScoped<IFormulaService, FormulaService>();
-//builder.Services.AddScoped<IMeasurementUnitService, MeasurementUnitService>();
 
 // AutoMapper
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());
-
-
-
 
 var app = builder.Build();
 
 Console.WriteLine($"ENV: {app.Environment.EnvironmentName}");
 
-Console.WriteLine(app.Environment.IsDevelopment());
-// 3. (Опционально) Swagger UI
-app.UseSwagger();
-app.UseSwaggerUI();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
+// HTTPS redirect только в проде (в контейнере https нет)
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
-
-app.UseHttpsRedirection();
-
-// 4. Маппинг контроллеров (роутинг)
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

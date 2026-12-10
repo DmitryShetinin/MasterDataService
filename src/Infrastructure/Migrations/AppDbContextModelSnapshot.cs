@@ -51,6 +51,35 @@ namespace Infrastructure.Migrations
                     b.ToTable("Equipments", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Formula", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("Id");
+
+                    b.Property<string>("Expression")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("Expression");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("IsCurrent");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("Version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsCurrent")
+                        .HasDatabaseName("IX_Formulas_IsCurrent");
+
+                    b.ToTable("Formulas", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.MeasurementUnit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,6 +170,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Code")
                         .HasDatabaseName("IX_Tags_Code");
 
+                    b.HasIndex("FormulaId");
+
                     b.HasIndex("MeasurementUnitId");
 
                     b.HasIndex("EquipmentId", "MeasurementUnitId", "Code")
@@ -161,14 +192,35 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("EventType")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<Guid>("PlantId")
-                        .HasColumnType("uuid");
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RetryCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.HasKey("Id");
 
-                    b.ToTable("OutboxMessages");
+                    b.HasIndex("ProcessedAt", "CreatedAt")
+                        .HasDatabaseName("IX_OutboxMessages_Unprocessed");
+
+                    b.ToTable("OutboxMessages", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Equipment", b =>
@@ -187,6 +239,12 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Entities.Equipment", "Equipment")
                         .WithMany("Tags")
                         .HasForeignKey("EquipmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Formula", null)
+                        .WithMany("Tags")
+                        .HasForeignKey("FormulaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -202,6 +260,11 @@ namespace Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Domain.Entities.Equipment", b =>
+                {
+                    b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Formula", b =>
                 {
                     b.Navigation("Tags");
                 });

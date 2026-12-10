@@ -1,24 +1,25 @@
-﻿// Application/Services/EquipmentService.cs
-using AutoMapper;
+﻿using AutoMapper;
 using Domain.Entities;
-using MediatR;
+using Infrastructure.Outbox;
+using System.Text.Json;
 
 public class EquipmentService : IEquipmentService
 {
     private readonly IRepository<Equipment> _equipmentRepo;
     private readonly IRepository<Plant> _plantRepo;
     private readonly IMapper _mapper;
-    private readonly IMediator _mediator;
+    private readonly IOutboxWriter _outboxWriter;
 
     public EquipmentService(
         IRepository<Equipment> equipmentRepo,
         IRepository<Plant> plantRepo,
-        IMapper mapper, IMediator mediator)
+        IMapper mapper,
+        IOutboxWriter outboxWriter)
     {
         _equipmentRepo = equipmentRepo;
         _plantRepo = plantRepo;
         _mapper = mapper;
-        _mediator = mediator;
+        _outboxWriter = outboxWriter;
     }
 
     public async Task<IEnumerable<EquipmentResponseDto>> GetAllAsync()
@@ -35,7 +36,6 @@ public class EquipmentService : IEquipmentService
 
     public async Task<EquipmentResponseDto> CreateAsync(EquipmentCreateDto dto)
     {
-        // Проверяем, что Plant с таким Id существует
         var plantExists = await _plantRepo.GetByIdAsync(dto.PlantId) != null;
         if (!plantExists)
             throw new ArgumentException($"Plant with id {dto.PlantId} not found.");
@@ -43,12 +43,21 @@ public class EquipmentService : IEquipmentService
         var equipment = _mapper.Map<Equipment>(dto);
         equipment.Id = Guid.NewGuid();
 
-
-
-
         await _equipmentRepo.AddAsync(equipment);
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            EventType = nameof(CreateEquipmentEvent),
+            EquipmentId = equipment.Id,
+            equipment.PlantId,
+            equipment.Name,
+            Timestamp = DateTime.UtcNow
+        });
+        await _outboxWriter.AddAsync(nameof(CreateEquipmentEvent), payload, equipment.PlantId.ToString());
+
+        // Одна транзакция: equipment + outbox
         await _equipmentRepo.SaveChangesAsync();
-        await _mediator.Publish(new CreateEquipmentEvent(dto.PlantId, Name: "Equipment was created"));
+
         return _mapper.Map<EquipmentResponseDto>(equipment);
     }
 
@@ -58,13 +67,21 @@ public class EquipmentService : IEquipmentService
         if (equipment == null)
             return null;
 
-        // Обновляем только Name (PlantId не меняем, можно разрешить отдельно)
-        _mapper.Map(dto, equipment); // если AutoMapper настроен на обновление
+        _mapper.Map(dto, equipment);
         _equipmentRepo.Update(equipment);
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            EventType = nameof(UpdateEquipmentEvent),
+            EquipmentId = equipment.Id,
+            equipment.PlantId,
+            equipment.Name,
+            Timestamp = DateTime.UtcNow
+        });
+        await _outboxWriter.AddAsync(nameof(UpdateEquipmentEvent), payload, equipment.PlantId.ToString());
+
         await _equipmentRepo.SaveChangesAsync();
-        await _mediator.Publish(new UpdateEquipmentEvent(equipment.Id,
-                                                         equipment.PlantId,
-                                                         Name: "Equipment was updated"));
+
         return _mapper.Map<EquipmentResponseDto>(equipment);
     }
 
@@ -75,10 +92,19 @@ public class EquipmentService : IEquipmentService
             return false;
 
         _equipmentRepo.Delete(equipment);
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            EventType = nameof(DeleteEquipmentEvent),
+            EquipmentId = equipment.Id,
+            equipment.PlantId,
+            equipment.Name,
+            Timestamp = DateTime.UtcNow
+        });
+        await _outboxWriter.AddAsync(nameof(DeleteEquipmentEvent), payload, equipment.PlantId.ToString());
+
         await _equipmentRepo.SaveChangesAsync();
-        await _mediator.Publish(new DeleteEquipmentEvent(equipment.Id,
-                                                         equipment.PlantId,
-                                                         Name: "Equipment was deleted"));
+
         return true;
     }
 }
