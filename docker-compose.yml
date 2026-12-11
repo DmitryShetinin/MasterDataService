@@ -1,7 +1,7 @@
-version: '3.8'
+version: "3.8"
 
 services:
-  # ========== 1. ТВОЕ .NET API ==========
+
   api:
     build:
       context: .
@@ -11,20 +11,19 @@ services:
       - "5000:8080"
       - "5001:8081"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-      # Подключение к PostgreSQL
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=MasterDataDb;Username=postgres;Password=postgres123
-      # Подключение к Kafka
-      - Kafka__BootstrapServers=kafka:9093
-      - Kafka__GroupId=masterdata-group
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=MasterDataDb;Username=postgres;Password=postgres123
+      Kafka__BootstrapServers: kafka:9093
+      Kafka__GroupId: masterdata-group
     depends_on:
-      - postgres
-      - kafka
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     networks:
       - app-network
 
-  # ========== 2. POSTGRESQL ==========
   postgres:
     image: postgres:15-alpine
     container_name: masterdata-postgres
@@ -32,59 +31,78 @@ services:
       POSTGRES_DB: MasterDataDb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres123
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d MasterDataDb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - app-network
 
-  # ========== 3. KAFKA ==========
   kafka:
     image: apache/kafka:3.7.0
     container_name: masterdata-kafka
     ports:
-      - "9092:9092"   # Внешний доступ (с твоего компа)
-      - "9093:9093"   # Внутренний доступ (для контейнеров)
+      - "9092:9092"
+      - "9093:9093"
     environment:
-      # Уникальный ID узла
       KAFKA_NODE_ID: 1
-      # Режим KRaft – обе роли (контроллер и брокер)
       KAFKA_PROCESS_ROLES: broker,controller
-      
-      # Контроллерный listener (для внутреннего общения между контроллерами)
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      
-      # Сопоставление имён listener'ов с протоколами
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
-      
-      # Список слушаемых портов (внутри контейнера)
-      # CONTROLLER — для контроллера, INTERNAL — для брокеров между собой, EXTERNAL — для внешних клиентов
       KAFKA_LISTENERS: CONTROLLER://0.0.0.0:9094,INTERNAL://0.0.0.0:9093,EXTERNAL://0.0.0.0:9092
-      
-      # Рекламируемые адреса (для клиентов и других брокеров)
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9093,EXTERNAL://localhost:9092
-      
-      # Какой listener использовать для общения между брокерами (не контроллер)
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
-      
-      # Участники кворума (голосования) — здесь указываем себя, порт должен совпадать с CONTROLLER listener
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9094
-      
-      # Настройки репликации (для одного брокера — 1)
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_LOG_RETENTION_HOURS: 168
-      KAFKA_LOG_SEGMENT_BYTES: 1073741824
-      KAFKA_LOG_RETENTION_CHECK_INTERVAL_MS: 300000
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     volumes:
       - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
     networks:
       - app-network
 
-  # ========== 4. KAFKA-UI (ТВОЙ ЛЮБИМЫЙ) ==========
+  debezium:
+    image: quay.io/debezium/connect:2.7.3.Final
+    container_name: masterdata-debezium
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9093
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: debezium_configs
+      OFFSET_STORAGE_TOPIC: debezium_offsets
+      STATUS_STORAGE_TOPIC: debezium_status
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+
   kafka-ui:
     image: kafbat/kafka-ui:main
     container_name: masterdata-kafka-ui
@@ -94,12 +112,16 @@ services:
       DYNAMIC_CONFIG_ENABLED: "true"
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://debezium:8083
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
+      debezium:
+        condition: service_started
     networks:
       - app-network
 
-  # ========== 5. REDIS ==========
   redis:
     image: redis:7.2-alpine
     container_name: masterdata-redis
@@ -110,13 +132,11 @@ services:
     networks:
       - app-network
 
-# ========== VOLUMES (Данные сохраняются) ==========
 volumes:
   postgres_data:
   kafka_data:
   redis_data:
 
-# ========== NETWORKS ==========
 networks:
   app-network:
     driver: bridge

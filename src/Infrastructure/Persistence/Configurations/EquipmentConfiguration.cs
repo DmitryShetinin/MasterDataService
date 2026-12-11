@@ -38,7 +38,7 @@ namespace MasterDataService.Infrastructure.Configurations
             builder.HasMany(e => e.Tags)
                 .WithOne(t => t.Equipment)
                 .HasForeignKey(t => t.EquipmentId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // 6. Индекс для быстрого поиска по PlantId
             builder.HasIndex(e => e.PlantId)

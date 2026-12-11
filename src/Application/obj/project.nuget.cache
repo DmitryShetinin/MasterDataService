@@ -1,10 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "3mOrrhdkwJw=",
+  "dgSpecHash": "bVOuEFkpWs8=",
   "success": true,
   "projectFilePath": "/home/hatelove/Desktop/projects/MasterDataService/src/Application/Application.csproj",
   "expectedPackageFiles": [
     "/home/hatelove/.nuget/packages/automapper/16.2.0/automapper.16.2.0.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/fluentvalidation.dependencyinjectionextensions/12.2.0/fluentvalidation.dependencyinjectionextensions.12.2.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/mediatr/14.2.0/mediatr.14.2.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/mediatr.contracts/2.0.1/mediatr.contracts.2.0.1.nupkg.sha512",
     "/home/hatelove/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/10.0.0/microsoft.extensions.dependencyinjection.abstractions.10.0.0.nupkg.sha512",
@@ -15,7 +17,34 @@
     "/home/hatelove/.nuget/packages/microsoft.identitymodel.jsonwebtokens/8.14.0/microsoft.identitymodel.jsonwebtokens.8.14.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/microsoft.identitymodel.logging/8.14.0/microsoft.identitymodel.logging.8.14.0.nupkg.sha512",
     "/home/hatelove/.nuget/packages/microsoft.identitymodel.tokens/8.14.0/microsoft.identitymodel.tokens.8.14.0.nupkg.sha512",
-    "/home/hatelove/.nuget/packages/system.diagnostics.diagnosticsource/10.0.0/system.diagnostics.diagnosticsource.10.0.0.nupkg.sha512"
+    "/home/hatelove/.nuget/packages/system.diagnostics.diagnosticsource/10.0.0/system.diagnostics.diagnosticsource.10.0.0.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/microsoft.aspnetcore.app.ref/8.0.34/microsoft.aspnetcore.app.ref.8.0.34.nupkg.sha512",
+    "/home/hatelove/.nuget/packages/microsoft.netcore.app.ref/8.0.34/microsoft.netcore.app.ref.8.0.34.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"AutoMapper\" 16.2.0 есть известная уязвимость https://github.com/advisories/GHSA-6vhm-j9h7-f9gh (уровень серьезности: высокий)",
+      "projectPath": "/home/hatelove/Desktop/projects/MasterDataService/src/Application/Application.csproj",
+      "warningLevel": 1,
+      "filePath": "/home/hatelove/Desktop/projects/MasterDataService/src/Application/Application.csproj",
+      "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"AutoMapper\" 16.2.0 есть известная уязвимость https://github.com/advisories/GHSA-gpwp-5797-mjff (уровень серьезности: высокий)",
+      "projectPath": "/home/hatelove/Desktop/projects/MasterDataService/src/Application/Application.csproj",
+      "warningLevel": 1,
+      "filePath": "/home/hatelove/Desktop/projects/MasterDataService/src/Application/Application.csproj",
+      "libraryId": "AutoMapper",
+      "targetGraphs": [
+        "net8.0"
+      ]
+    }
+  ]
 }
