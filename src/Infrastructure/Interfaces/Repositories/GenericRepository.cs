@@ -1,4 +1,4 @@
-﻿// Infrastructure/Repositories/GenericRepository.cs
+ 
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
