@@ -34,7 +34,7 @@ public class OutboxProcessor : BackgroundService
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                // Штатная остановка хоста — не логируем как ошибку
+     
                 break;
             }
             catch (Exception ex)
@@ -62,8 +62,7 @@ public class OutboxProcessor : BackgroundService
         var producer = scope.ServiceProvider.GetRequiredService<IMessageProducer>();
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-
-        // FOR UPDATE SKIP LOCKED — безопасно при нескольких инстансах сервиса
+ 
         var messages = await db.OutboxMessages
             .FromSqlRaw(@"
                 SELECT * FROM ""OutboxMessages""
